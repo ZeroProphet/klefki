@@ -8,7 +8,6 @@ from klefki.numbers.primes import generate_prime
 from klefki.algebra.utils import randfield
 from functools import lru_cache
 from math import factorial, gcd
-import damgard_jurik as ts_dj
 
 
 def damgard_jurik_reduce(a: int, n: int, s=1) -> int:
@@ -69,9 +68,13 @@ class DJPaillier(Paillier):
         else:
             LG = field(rsa_phi(P, Q), "PhiGroup")
 
-        j = generate_prime(length(P))
-        assert gcd(j, N) == 1
-        x = randfield(H)
+        j = generate_prime(max(P.bit_length(), 8))
+        while gcd(j, N) != 1:
+            j = generate_prime(max(P.bit_length(), 8))
+        while True:
+            x = randfield(H)
+            if x.value != 0 and gcd(x.value, N) == 1:
+                break
         g = MG((MG(1 + N) ** j) * x)
 
         d = crt(a_list=[0, 1], n_list=[LG.P, G.P])
@@ -86,7 +89,8 @@ class DJPaillier(Paillier):
 
     @staticmethod
     def cal_privkey(P, Q, s=1):
-        return crt(a_list=[0, 1], n_list=[(P-1) * (Q-1), N ** s])
+        N = P * Q
+        return crt(a_list=[0, 1], n_list=[(P - 1) * (Q - 1), N ** s])
 
     @classmethod
     def encrypt(cls, m, pub, s=1, r=None):
@@ -94,10 +98,13 @@ class DJPaillier(Paillier):
 
         if hasattr(m, "value"):
             m = m.value
-        if not r:
-            r = randfield(G.functor)
+        if r is None:
+            while True:
+                r = randfield(G.type)
+                if r.value != 0 and gcd(r.value, N) == 1:
+                    break
         else:
-            r = G.functor(r)
+            r = G.type(r)
         return G**m * r**(N**s)
 
     @classmethod

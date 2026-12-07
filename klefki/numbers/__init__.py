@@ -75,7 +75,7 @@ def power(base, exp):
 
 
 def invmod(a, p):
-    from klefki.types.algebra.meta import field
+    from klefki.algebra.meta import field
     f = field(p)
     return (~f(a)).value
 

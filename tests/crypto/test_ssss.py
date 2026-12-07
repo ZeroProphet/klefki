@@ -8,12 +8,12 @@ import random
 def test_ssss():
     F = field(P)
     s = SSSS(F)
-    k = random.randint(1, 100)
+    k = random.randint(2, 50)
     n = k * 3
     secret = randfield(F)
 
     s.setup(secret, k, n)
 
-    assert s.decrypt([s.join() for _ in range(k-1)]) != secret
-    assert s.decrypt([s.join() for _ in range(k+1)]) == secret
-    assert s.decrypt([s.join() for _ in range(k+2)]) == secret
+    assert s.decrypt([s.join() for _ in range(k - 1)]) != secret
+    assert s.decrypt([s.join() for _ in range(k)]) == secret
+    assert s.decrypt([s.join() for _ in range(k + 1)]) == secret

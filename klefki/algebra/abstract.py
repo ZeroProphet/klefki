@@ -17,7 +17,7 @@ class Transformer(metaclass=ABCMeta):
         """
         A<A<T>> -> A<T>
         """
-        if isinstance(args[0], cls):
+        if args and isinstance(args[0], cls):
             return args[0]
         return super().__new__(cls)
 
@@ -180,14 +180,18 @@ class Monoid(SemiGroup):
         '''
         return cls(0)
 
-    def __not__(self):
-        return self is not self.identity()
+    def __bool__(self):
+        return self != self.identity()
 
     def scalar(self, times):
-        while getattr(times, 'value', None) != None:
+        while getattr(times, 'value', None) is not None:
             times = times.id
         if times == 0:
             return self.identity()
+        if times < 0:
+            if hasattr(self, "inverse"):
+                return self.inverse().scalar(-times)
+            raise ValueError("Negative scalar requires a Group with inverse()")
         return double_and_add_algorithm(times, self, self.identity())
 
     def __matmul__(self, times):
@@ -218,6 +222,9 @@ class Group(Monoid):
 
     def __neg__(self) -> 'Group':
         return self.inverse()
+
+    def __pow__(self, times) -> 'Group':
+        return self.scalar(times)
 
 
 class Ring(Group):
@@ -253,15 +260,17 @@ class Ring(Group):
         if b == 0:
             return self.one()
         elif b < 0:
-            return ~self.type(pow(self.id, b * -1, self.P))
+            return self.sec_inverse() ** (-b)
         elif b == 1:
             return self
         elif b == (1/2):
+            if self.id == 0:
+                return self.zero()
             root = modular_sqrt(self.id, self.P)
             assert root != 0, "ins dont have root"
             return self.type(root)
         else:
-            return fast_pow(b, self, self.type(1))
+            return fast_pow(b, self, self.one())
 
 
 class Field(Ring):
@@ -292,5 +301,5 @@ class Field(Ring):
 
     def __truediv__(self, g: 'Field') -> 'Field':
         if isinstance(g.id, complex):
-            return complex_truediv_algorithm(complex(1), self.id, self.type)
+            return complex_truediv_algorithm(self.id, g.id, self.type)
         return self.sec_op(g.sec_inverse())

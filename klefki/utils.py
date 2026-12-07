@@ -1,6 +1,6 @@
 import base58
 import base64
-import sha3
+from Crypto.Hash import keccak, RIPEMD160
 from typing import Iterable, Iterator, Callable
 from klefki.algebra.isomorphism import bijection
 from klefki.curves.secp256k1 import (
@@ -11,7 +11,11 @@ import hashlib
 from hashlib import sha256
 from functools import reduce
 
-b58encode = bijection(base58.b58decode)(base58.b58encode)
+def _b58encode(v) -> str:
+    return base58.b58encode(v).decode("ascii")
+
+
+b58encode = bijection(base58.b58decode)(_b58encode)
 b64encode = bijection(base64.b64decode)(base64.b64encode)
 
 
@@ -27,26 +31,33 @@ def int_to_byte64(key: int) -> bytes:
 def byte_to_int(byte: bytes) -> CF:
     return int.from_bytes(byte, "big")
 
+def keccak_256(data: bytes = b""):
+    h = keccak.new(digest_bits=256)
+    if data:
+        h.update(data)
+    return h
+
+
 def to_keccak256int(a: str) -> int:
-    h = sha3.keccak_256()
-    h.update(str.encode())
+    data = a.encode() if isinstance(a, str) else a
+    h = keccak_256(data)
     return int.from_bytes(h.digest(), "big")
 
 
-def dhash256(x: int) -> int:
+def dhash256(x: bytes) -> bytes:
     return sha256(sha256(x).digest()).digest()
 
 
-def ripemd160(x) -> int:
-    ripemd160 = hashlib.new('ripemd160')
+def ripemd160(x) -> bytes:
+    h = RIPEMD160.new()
     if isinstance(x, str):
         x = x.encode()
     if isinstance(x, list):
         for i in x:
-            ripemd160.update(i)
+            h.update(i)
     else:
-        ripemd160.update(x)
-    return ripemd160.digest()
+        h.update(x)
+    return h.digest()
 
 
 def trunks(l: Iterable, n: int) -> Iterator:
@@ -112,7 +123,8 @@ def CF2Bytes(cf, l=32):
 
 
 def to_u32s(a: int, endian="little"):
-    l = 32
+    if a == 0:
+        return [0]
 
     def split():
         carry = a

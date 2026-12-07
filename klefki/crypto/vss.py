@@ -11,7 +11,7 @@ class VSS(SSSS):
         self.G = G
         super().__init__(F, secret, k, n, poly_params)
 
-    def setup(self, secret, k, n, poly_params=[]):
+    def setup(self, secret, k, n, poly_params=None):
         if not poly_params:
             poly_params = [randfield(self.F) for _ in range(k - 1)]
 
