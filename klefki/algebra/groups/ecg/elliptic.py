@@ -1,4 +1,4 @@
-from abc import abstractproperty
+from abc import abstractmethod, abstractproperty
 from klefki.algebra.abstract import Group
 from klefki.algebra.fields import FiniteField
 from klefki.numbers import invmod
@@ -70,12 +70,11 @@ class EllipticCurveGroup(Group):
 
 
 class PairFriendlyEllipticCurveGroup(EllipticCurveGroup):
-    # Pairing functrion
-    e = abstractproperty()
     # Scalar Field
     F = abstractproperty()
 
-    @abstractproperty
+    @classmethod
+    @abstractmethod
     def pairing(cls, P, Q):
         pass
 
@@ -110,52 +109,44 @@ class JacobianGroup(Group):
         return o
 
     def double(self, n=None):
-        if not n:
+        if n is None:
             n = self
+        if not n.value:
+            return n.identity()
         field = n.value[0].__class__
         if not n.value[1].value:
-            return n.__class__(
-                (
-                    field(0),
-                    field(0),
-                    field(0)
-                )
-            )
+            return n.identity()
 
-        ysq = self.value[1] ** 2
-        S = self.value[0] @ 4 * ysq
-        M = (self.value[0] ** 2) @ 3 + (self.value[2] ** 4) @ self.A
+        ysq = n.value[1] ** 2
+        S = n.value[0] @ 4 * ysq
+        M = (n.value[0] ** 2) @ 3 + (n.value[2] ** 4) @ self.A
         nx = M ** 2 - S @ 2
         ny = M * (S - nx) - (ysq ** 2) @ 8
-        nz = field(2) * self.value[1] * self.value[2]
-        return self.__class__((nx, ny, nz))
+        nz = field(2) * n.value[1] * n.value[2]
+        return n.__class__((nx, ny, nz))
 
     @classmethod
     def identity(cls):
         return cls(0)
 
     def inverse(self):
-        pass
+        if not self.value:
+            return self
+        return self.__class__((self.value[0], -self.value[1], self.value[2]))
 
     def op(self, g):
-        field = self.value[0].__class__
         if not g.value:
             return self
         if not self.value:
             return g
+        field = self.value[0].__class__
         U1 = self.value[0] * g.value[2] ** 2
         U2 = g.value[0] * self.value[2] ** 2
         S1 = self.value[1] * g.value[2] ** 3
         S2 = g.value[1] * self.value[2] ** 3
         if U1 == U2:
             if S1 != S2:
-                return self.__class__(
-                    (
-                        field(0),
-                        field(0),
-                        field(1)
-                    )
-                )
+                return self.identity()
             return self.double()
         H = field(U2.value - U1.value)
         R = field(S2.value - S1.value)

@@ -1,11 +1,9 @@
 Klefki
 ===================
 
-[![travis](https://api.travis-ci.com/ZeroProphet/klefki.svg)](https://travis-ci.com/github/ZeroProphet/klefki)
-[![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://GitHub.com/RyanKung/klefki/graphs/commit-activity)
+[![CI](https://github.com/ZeroProphet/klefki/actions/workflows/ci.yml/badge.svg)](https://github.com/ZeroProphet/klefki/actions/workflows/ci.yml)
 [![PyPI version klefki](https://badge.fury.io/py/klefki.svg)](https://pypi.python.org/pypi/klefki/)
 [![PyPI license](https://img.shields.io/pypi/l/klefki.svg)](https://pypi.python.org/pypi/klefki/)
-[![PyPI status](https://img.shields.io/pypi/status/klefki.svg)](https://pypi.python.org/pypi/klefki/)
 [![Generic badge](https://img.shields.io/badge/Document-passing-blue.svg)](https://zeroprophet.github.io/klefki/)
 
 ![klefki](res/707Klefki.png)
@@ -18,17 +16,20 @@ Klefki
 
 # TL; DR
 
-**Klefki is a playground for researching elliptic curve group based algorithms & applications, such as MPC, HE, ZKP, and Bitcoin/Ethereum. All data types & structures are based on mathematical defination of abstract algebra.**
+**Klefki is a playground for researching elliptic curve group based algorithms & applications, such as MPC, HE, ZKP, and Bitcoin/Ethereum. All data types & structures are based on mathematical definitions of abstract algebra.**
 
-#### [Check the Document](https://ryankung.github.io/klefki)
+> **Warning**: Klefki is an educational and research library. It is not constant-time and has not been audited for production cryptographic use.
 
-#### [Try it!](https://repl.it/@RyanKung/Klefki-Demo)
+#### [Check the Document](https://zeroprophet.github.io/klefki/)
 
-
-#### For Installation (require python>=3.6):
+#### For Installation (requires Python >= 3.10):
 
 ```shell
-pip3 install klefki
+pip install klefki
+
+# Optional: interactive shell or running notebooks in notes/
+pip install "klefki[shell]"
+pip install "klefki[notes]"
 
 klefki shell
 ```
@@ -40,7 +41,7 @@ Have Fun!!!!
 * Test pairing
 
 ```python
-from klefki.curves.barreto_naehrig import bn128
+from klefki.curves.bns import bn128
 
 G1 = bn128.ECGBN128.G1
 G2 = bn128.ECGBN128.G2
@@ -104,7 +105,7 @@ class EllipticCurveGroupSecp256k1(EllipticCurveGroup):
 * Play with r1cs
 
 ```python
-from klefki.zkp.r1cs import R1CS
+from klefki.zkp.groth16.r1cs import R1CS
 from functools import partial
 
 
@@ -141,8 +142,8 @@ def test_ssss():
     s.setup(secret, k, n)
 
     assert s.decrypt([s.join() for _ in range(k-1)]) != secret
+    assert s.decrypt([s.join() for _ in range(k)]) == secret
     assert s.decrypt([s.join() for _ in range(k+1)]) == secret
-    assert s.decrypt([s.join() for _ in range(k+2)]) == secret
 
 ```
 
@@ -223,9 +224,9 @@ def proof():
 Or transform your Bitcoin Private Key to EOS Private/Pub key (or back)
 
 ```python
-from klefki.bitcoin.private import decode_privkey
-from klefki.eos.public import gen_pub_key
-from klefki.eos.private import encode_privkey
+from klefki.blockchain.bitcoin.private import decode_privkey
+from klefki.blockchain.eos.public import gen_pub_key
+from klefki.blockchain.eos.private import encode_privkey
 
 
 def test_to_eos(priv):

@@ -1,14 +1,18 @@
 SRC_PATH = ./klefki
 
-
 dev-install:
-	python setup.py develop
+	pip install -e ".[dev,shell,notes]"
 
 test:
 	pytest -sv -n auto
+
 debug:
 	pytest -sv --pdb
+
+build:
+	python -m build
+
 upload:
-	python setup.py bdist_wheel
+	python -m build
 	twine check dist/*
 	twine upload dist/*

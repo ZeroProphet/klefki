@@ -1,11 +1,8 @@
 from math import gcd
-from abc import ABCMeta
-from random import randint
+import secrets
 from klefki.algebra.utils import randfield
 from klefki.algebra.meta import field
 from klefki.numbers import lcm
-from functools import partial
-import random
 
 
 def L(x, n):
@@ -22,9 +19,14 @@ class Paillier():
 
         F = field(N)
         DF = field(N**2)
-        G = randfield(DF)
+        while True:
+            G = randfield(DF)
+            if G.value == 0 or gcd(G.value, N**2) != 1:
+                continue
+            l_val = L(pow(G.value, Lam, N**2), N)
+            if gcd(l_val, N) == 1:
+                break
 
-        M = ~F(L(pow(G, Lam).value, N))
         self.N = N
         self.G = G
         self.privkey = Lam
@@ -37,7 +39,11 @@ class Paillier():
         if hasattr(m, "value"):
             m = m.value
 
-        r = G.functor(random.randint(0, N))
+        while True:
+            r_int = secrets.randbelow(N - 1) + 1
+            if gcd(r_int, N) == 1:
+                break
+        r = G.type(r_int)
         return G**m * r**N
 
     @classmethod
@@ -55,6 +61,6 @@ class Paillier():
         return self.decrypt(c, priv or self.privkey, pub or self.pubkey)
 
     def test(self):
-        m = random.randint(0, self.N)
+        m = secrets.randbelow(self.N)
         assert m == self.D(self.E(m)).value
         return self

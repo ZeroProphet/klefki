@@ -1,6 +1,52 @@
 [build-system]
-requires = [
-    "setuptools>=42",
-    "wheel"
-]
+requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "klefki"
+version = "2.0.0"
+description = "Klefki is a playground for researching elliptic curve group based algorithms & applications, such as MPC, HE, ZKP, and Bitcoin/Ethereum. All data types & structures are based on mathematical definitions of abstract algebra."
+readme = "README.md"
+license = {text = "GPL-3.0-or-later"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Ryan Kung", email = "ryankung@ieee.org"},
+]
+dependencies = [
+    "pyasn1>=0.6.3",
+    "base58>=2.1.1",
+    "pycryptodome>=3.20.0",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: OS Independent",
+    "Topic :: Education",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Security :: Cryptography",
+]
+
+[project.urls]
+Homepage = "https://github.com/ZeroProphet/klefki"
+Documentation = "https://zeroprophet.github.io/klefki/"
+
+[project.scripts]
+klefki = "klefki.client.shell:main"
+
+[project.optional-dependencies]
+shell = ["ipython>=8.0"]
+notes = ["ipython>=8.0", "numpy>=1.26", "pillow>=10.0", "nbclient>=0.10", "ipykernel>=6.0"]
+dev = ["pytest>=8.0", "pytest-xdist>=3.5"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["klefki*"]
+exclude = ["tests*", "notes*", "docs*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

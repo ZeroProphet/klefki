@@ -20,24 +20,29 @@ class SSSS:
         if all([secret, k, n]):
             self.setup(secret, k, n, poly_params)
 
-    def setup(self, secret, k, n, poly_params=[]):
+    def setup(self, secret, k, n, poly_params=None):
         '''
         k: threshold
         '''
         self.k = k
         self.n = n
         if not poly_params:
-            poly_params = [randfield(self.F) for _ in range(k-1)]
+            poly_params = [randfield(self.F) for _ in range(k - 1)]
 
-        self.f = lambda x: self.F(secret) + reduce(
-            add, [poly_params[i] * (x ** (i + 1)) for i in range(k-1)])
+        self.f = lambda x: reduce(
+            add,
+            [poly_params[i] * (self.F(x) ** (i + 1)) for i in range(k - 1)],
+            self.F(secret),
+        )
 
         return self
 
     def join(self, x=None):
-        assert x != 0
-        if not x:
+        if x is None:
             x = randfield(self.F)
+            while x == self.F(0):
+                x = randfield(self.F)
+        assert x != 0
         if not hasattr(self, 'f'):
             raise Exception("Needs to encrypt first")
         return (self.F(x), self.f(x))
@@ -46,10 +51,18 @@ class SSSS:
     def decrypt(shares):
         x, fx = zip(*shares)
         k = len(fx)
-        return reduce(add,
-                      [fx[j] * reduce(
-                          mul,
-                          [x[m] / (x[m]-x[j]) for m in range(k-1) if m != j]) for j in range(k-1)])
+        if k == 1:
+            return fx[0]
+        return reduce(
+            add,
+            [
+                fx[j] * reduce(
+                    mul,
+                    [x[m] / (x[m] - x[j]) for m in range(k) if m != j],
+                )
+                for j in range(k)
+            ],
+        )
 
     @classmethod
     def combine(cls, shares):

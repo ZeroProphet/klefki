@@ -18,11 +18,11 @@ def commitment(x: Field, r: Field, H: Group, G: Group) -> Group:
 
 
 def vertex_commitment(x: [Field], r: Field, H: Group, G: [Group]) -> Group:
-    return v_multi(G, x) * H ^ r
+    return v_multi(G, x) * (H ^ r)
 
 
 def matrix_commitment(x: [[Field]], r: Field, H: Group, G: [Group]) -> Group:
-    return vertex_commitment(G, H, reduce(add, x), r)
+    return vertex_commitment(reduce(add, x), r, H, G)
 
 
 def com(x, r, H, G) -> Group:
@@ -84,7 +84,7 @@ class PedersonCommitment(TrapdoorCommitment):
         if not trans:
             trans = self.transcript
         B, e, s = trans
-        assert self.com(*s) == self.A * (self.B ** e)
+        assert self.com(*s) == self.A * (self.B ^ e)
         return True
 
     @property

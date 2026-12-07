@@ -22,6 +22,8 @@ from klefki.curves.secp256k1 import (
     EllipticCurveGroupSecp256k1
 )
 
+EllipticCurveCyclicSubgroupSecp256k1 = EllipticCurveGroupSecp256k1
+
 
 class JacobianGroupSecp256k1(JacobianGroup):
     __slots__ = ()
@@ -62,7 +64,7 @@ class EllipticCurveGroupSecp256r1(EllipticCurveGroup):
     B = const.SECP256R1_B
     G = EllipticCurveCyclicSubgroupSecp256r1(
         (
-            FiniteFieldSecp256k1(const.SECP256R1_Gx),
-            FiniteFieldSecp256k1(const.SECP256R1_Gy)
+            FiniteFieldSecp256r1(const.SECP256R1_Gx),
+            FiniteFieldSecp256r1(const.SECP256R1_Gy)
         )
     )

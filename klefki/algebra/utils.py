@@ -4,25 +4,25 @@ from klefki.algebra.concrete import (
     FiniteFieldSecp256k1 as F
 )
 from klefki.algebra.isomorphism import bijection
-from random import randint
+import secrets
 
 
 def encode(key: ECG):
-    x = hex(key.value[0].value)[2:]
-    y = hex(key.value[1].value)[2:]
-    return '0' * (32 - len(x)) + x + '0' * (32 - len(y)) + y
+    x = f"{key.value[0].value:064x}"
+    y = f"{key.value[1].value:064x}"
+    return x + y
 
 
 @bijection(encode)
 def decode(key: str) -> ECG:
-    x = F(int(key[:32], 16))
-    y = F(int(key[32:], 16))
+    x = F(int(key[:64], 16))
+    y = F(int(key[64:], 16))
     return ECG((x, y))
 
 
 def randfield(F):
-    return F(randint(0, F.P - 1))
+    return F(secrets.randbelow(F.P))
 
 
 def randgroup(G):
-    return G(randint(0, G.N - 1))
+    return G(secrets.randbelow(G.N))

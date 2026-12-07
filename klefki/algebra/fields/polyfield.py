@@ -4,7 +4,7 @@ from klefki.algebra.abstract import Field
 
 
 class PolyExtField(Field, PolyRing):
-    """
+    r"""
     $U \subseteq F$, where F is subfield, P is its module cof
     """
     F = abstractproperty()

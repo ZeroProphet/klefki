@@ -6,7 +6,7 @@ Ref: https://eprint.iacr.org/2016/492.pdf
 from klefki.curves.baby_jubjub import FiniteFieldBabyJubjub as F
 from klefki.algebra.utils import randfield
 from klefki.utils import to_sha256int
-from klefki.zkp.r1cs import R1CS
+from klefki.zkp.groth16.r1cs import R1CS
 from functools import partial, reduce
 from itertools import count
 import time

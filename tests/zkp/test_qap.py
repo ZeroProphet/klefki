@@ -26,6 +26,9 @@ def mimc(x, k):
 def test_qap():
     A, B, C = mimc.r1cs
     qap = QAP(A, B, C)
-    w = mimc.witness(F(42))
-    c = F(1231314145125)
+    w = mimc.witness(F(42), F(7))
     assert qap.verify(*qap.proof(F(112221), w))
+    # Tampered witness must fail QAP verification
+    bad_w = list(w)
+    bad_w[1] = bad_w[1] + F(1)
+    assert not qap.verify(*qap.proof(F(112221), bad_w))

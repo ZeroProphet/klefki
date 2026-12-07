@@ -31,13 +31,16 @@ def _euclidean_division(a, b):
         zero = 0
     dega = deg(a)
     degb = deg(b)
-    temp = [x for x in a]
-    o = [zero for x in a]
+    if dega < degb:
+        return [zero]
+    temp = [x for x in a[:dega + 1]]
+    o = [zero for _ in range(dega - degb + 1)]
     for i in range(dega - degb, -1, -1):
-        o[i] += temp[degb + i] / b[degb]
+        coeff = temp[degb + i] / b[degb]
+        o[i] = coeff
         for c in range(degb + 1):
-            temp[c + i] -= o[c]
-    return o[:deg(o)+1]
+            temp[c + i] -= coeff * b[c]
+    return o[:deg(o) + 1]
 
 
 def _multiply_polys(a, b):

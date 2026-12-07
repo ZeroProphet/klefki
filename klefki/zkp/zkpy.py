@@ -59,21 +59,21 @@ class Flattener:
 
     def handle_subscript(self, s, index=None):
         assert isinstance(s, ast.Subscript)
-        assert isinstance(s.slice, ast.Index)
         assert isinstance(s.value, ast.Name)
-        if isinstance(s.slice.value, ast.Name):
-            if index == None:
-                index = self.ctx[s.slice.value.id]
+        slice_node = s.slice.value if hasattr(ast, "Index") and isinstance(s.slice, ast.Index) else s.slice
+        if isinstance(slice_node, ast.Name):
+            if index is None:
+                index = self.ctx[slice_node.id]
         else:
-            index = s.slice.value.value
-        return ast.Num(self.ctx[s.value.id][index])
+            index = slice_node.value
+        return ast.Constant(self.ctx[s.value.id][index])
 
     def extra_loop(self, loop):
         """
         only support:
         for _ in range(3):
         """
-        avalid_iter_arg = (ast.Constant, ast.Name, ast.Num)
+        avalid_iter_arg = (ast.Constant, ast.Name)
         loop_index = loop.target.id
         assert loop.iter.func.id == "range"
         assert len(loop.iter.args) == 1
@@ -81,8 +81,6 @@ class Flattener:
             loop.iter.args[0], avalid_iter_arg), "%s is not support" % loop.iter.args[0]
         if isinstance(loop.iter.args[0], ast.Constant):
             times = loop.iter.args[0].value
-        elif isinstance(loop.iter.args[0], ast.Num):
-            times = loop.iter.args[0].n
         else:
             times = self.ctx[loop.iter.args[0].id]
         ret = [(i, deepcopy(loop.body)) for i in range(times)]
@@ -96,11 +94,11 @@ class Flattener:
                             s.value.right = self.handle_subscript(
                                 s.value.right, index=e[0])
                         if isinstance(s.value.right, ast.Name) and s.value.right.id == loop_index:
-                            s.value.right = ast.Num(e[0])
+                            s.value.right = ast.Constant(e[0])
                         if isinstance(s.value.left, ast.Name) and s.value.left.id == loop_index:
-                            s.value.left = ast.Num(e[0])
+                            s.value.left = ast.Constant(e[0])
                     if isinstance(s.value, ast.Name) and s.value.id == loop_index:
-                        s.value = ast.Num(e[0])
+                        s.value = ast.Constant(e[0])
 
         return sum([r[1] for r in ret], [])
 
@@ -162,15 +160,13 @@ class Flattener:
         return self.flatten_expr(target, s.value)
 
     def flatten_expr(self, target, expr):
-        avalid_expr = (ast.Name, ast.Num, ast.BinOp, ast.Call, ast.Constant)
+        avalid_expr = (ast.Name, ast.BinOp, ast.Call, ast.Constant)
 
         assert isinstance(expr, avalid_expr), expr
         # x = y
         if isinstance(expr, ast.Name):
             return [['set', target, self.latest_sym(expr.id)]]
         # x = 5
-        elif isinstance(expr, ast.Num):
-            return [['set', target, expr.n]]
         elif isinstance(expr, ast.Constant):
             return [['set', target, expr.value]]
         elif isinstance(expr, ast.BinOp):
@@ -186,28 +182,31 @@ class Flattener:
         fn_flat = deepcopy(fn_ins.flatcode)
         fn_inputs = deepcopy(fn_ins.inputs)
 
+        # Map callee parameter names to caller argument values/symbols
+        arg_map = {}
+        for param_name, arg_node in zip(fn_inputs, expr.args):
+            if isinstance(arg_node, ast.Name):
+                if all([
+                    target == self.latest_sym(target),
+                    target.split("::")[0] == arg_node.id,
+                    target != arg_node.id,
+                ]):
+                    arg_map[param_name] = self.latest_sym(arg_node.id, 2)
+                else:
+                    arg_map[param_name] = self.latest_sym(arg_node.id, 1)
+            elif isinstance(arg_node, ast.Constant):
+                arg_map[param_name] = arg_node.value
+            else:
+                raise AssertionError(f"Unsupported call argument: {arg_node}")
+
         # tagging closure vars:
         for f in fn_flat:
             for i in range(len(f)):
                 if isinstance(f[i], str):
-                    # mark as local rc
-                    if not f[i].split("::")[0] in fn_inputs:
-                        f[i] = self.closure_alias(f[i], fn_ins.rc)
+                    if f[i] in arg_map:
+                        f[i] = arg_map[f[i]]
                     else:
-                        # update global vars to latest
-                        if f[i] in fn_inputs:
-                            if all([target == self.latest_sym(target),
-                                    target.split("::")[
-                                0] == fn_inputs.index(f[i]),
-                                    target != fn_inputs.index(f[i])
-                            ]):
-                                f[i] = self.latest_sym(
-                                    fn_inputs.index(f[i]), 2)
-                            else:
-                                f[i] = self.latest_sym(
-                                    fn_inputs.index(f[i]), 1)
-                        else:
-                            f[i] = self.closure_alias(f[i], fn_ins.rc)
+                        f[i] = self.closure_alias(f[i], fn_ins.rc)
 
         fn_flat[-1][1] = target
         return fn_flat
@@ -226,7 +225,7 @@ class Flattener:
         elif isinstance(expr.op, ast.Pow):
             return self.flatten_pow(target, expr)
 
-        if isinstance(expr.left, (ast.Name, ast.Num)):
+        if isinstance(expr.left, (ast.Name, ast.Constant)):
             if isinstance(expr.left, ast.Name):
                 # target was shadowed
                 if all([target == self.latest_sym(target),
@@ -236,6 +235,8 @@ class Flattener:
                     var1 = self.latest_sym(expr.left.id, 2)
                 else:
                     var1 = self.latest_sym(expr.left.id, 1)
+            else:
+                var1 = expr.left.value
 
             sub1 = []
         # If one of the subexpressions is itself a compound expression, recursively
@@ -244,7 +245,7 @@ class Flattener:
             var1 = self.mk_symbol()
             sub1 = self.flatten_expr(var1, expr.left)
         # Same for right subexpression as for left subexpression
-        if isinstance(expr.right, (ast.Name, ast.Num)):
+        if isinstance(expr.right, (ast.Name, ast.Constant)):
             if isinstance(expr.right, ast.Name):
                 if all([target == self.latest_sym(target),
                         target.split("::")[0] == expr.right.id,
@@ -254,7 +255,7 @@ class Flattener:
                 else:
                     var2 = self.latest_sym(expr.right.id, 1)
             else:
-                var2 = expr.right.n
+                var2 = expr.right.value
             sub2 = []
         else:
             var2 = self.mk_symbol()
@@ -264,24 +265,25 @@ class Flattener:
         return sub1 + sub2 + [[op, target, var1, var2]]
 
     def flatten_pow(self, target, expr):
-        assert isinstance(expr.right, ast.Num)
-        if expr.right.n == 0:
+        assert isinstance(expr.right, ast.Constant)
+        exp = expr.right.value
+        if exp == 0:
             return [['set', target, 1]]
-        elif expr.right.n == 1:
-            return flatten_expr(target, expr.left)
+        elif exp == 1:
+            return self.flatten_expr(target, expr.left)
         else:  # This could be made more efficient via square-and-multiply but oh well
-            if isinstance(expr.left, (ast.Name, ast.Num)):
+            if isinstance(expr.left, (ast.Name, ast.Constant)):
                 if isinstance(expr.left, ast.Name):
                     nxt = base = self.latest_sym(expr.left.id)
                 else:
-                    expr.left.n
+                    nxt = base = expr.left.value
                 o = []
             else:
                 nxt = base = self.mk_symbol()
                 o = self.flatten_expr(base, expr.left)
-            for i in range(1, expr.right.n):
+            for i in range(1, exp):
                 latest = self.latest_sym(nxt)
-                nxt = target if i == expr.right.n - 1 else self.mk_symbol()
+                nxt = target if i == exp - 1 else self.mk_symbol()
                 o.append(['mul', nxt, latest, base])
             return o
 

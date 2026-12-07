@@ -23,6 +23,10 @@ class EllipticCurveGroupSecp256k1(EllipticCurveGroup):
     B = const.SECP256K1_B
 
     def op(self, g):
+        if g.value == 0:
+            return self
+        if self.value == 0:
+            return g
         field = self.id[0].__class__
         x, y = short_weierstrass_form_curve_addition(
             self.x, self.y,

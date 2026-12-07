@@ -1,6 +1,6 @@
 from typing import Callable
 from typing import Tuple
-import random
+import secrets
 from klefki.utils import to_sha256int
 from klefki.algebra.concrete import (
     JacobianGroupSecp256k1 as JG,
@@ -28,7 +28,7 @@ SigType = Tuple[CF, CF, CF]
 
 
 def random_privkey() -> CF:
-    return CF(random.randint(1, N))
+    return CF(secrets.randbelow(N - 1) + 1)
 
 
 def pubkey(priv: CF) -> CG:
@@ -39,16 +39,18 @@ def sign(priv: CF, m: str, hash_fn: Callable[[str], int]=to_sha256int) -> SigTyp
     '''
     https://bitcoin.stackexchange.com/questions/38351/ecdsa-v-r-s-what-is-v
     '''
-    k = CF(random_privkey())
     z = CF(hash_fn(m))
-
-    P = G @ k
-    r, y = CF(P.value[0]), P.value[1]
-
-    s = (z + priv * r) / k
-
-    v = CF(27 + y.value % 2)
-    return v, r, s
+    while True:
+        k = random_privkey()
+        P_pt = G @ k
+        r, y = CF(P_pt.value[0]), P_pt.value[1]
+        if r == CF(0):
+            continue
+        s = (z + priv * r) / k
+        if s == CF(0):
+            continue
+        v = CF(27 + y.value % 2)
+        return v, r, s
 
 
 def verify(pub: CG, sig: tuple, msg: str):
@@ -61,11 +63,17 @@ def verify_msghash(pub: CG, sig: tuple, mhash: int):
         r, s = sig
     else:
         v, r, s = sig
+    r = CF(r)
+    s = CF(s)
+    if r == CF(0) or s == CF(0):
+        return False
     z = CF(mhash)
     u1 = z / s
     u2 = r / s
     rp = G @ u1 + pub @ u2
-    return r == rp.value[0]
+    if rp == CG.identity():
+        return False
+    return r == CF(rp.value[0])
 
 
 def recover(sig: tuple, mhash: int):
@@ -75,11 +83,9 @@ def recover(sig: tuple, mhash: int):
     beta = pow(sqrt_y.value, (P + 1) // 4, P)
     if v.value % 2 ^ beta % 2:
         y = beta
-        print('case 1')
     else:
-        print('case 2')
         y = P - beta
-    Gz = G @ (F(N) - F(mhash))
+    Gz = G @ (CF(0) - CF(mhash))
     Xy = CG((F(x), F(y))) @ s
     Qr = Gz + Xy
     Q = Qr @ ~CF(r)

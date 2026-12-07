@@ -18,7 +18,7 @@ def vec2polyring(m):
 
 
 class QAP:
-    """
+    r"""
     Given $n$ equations we pick arbitrary distinct $r_1,\cdots,r_n \in \mathbb{F}$ and define
     $$
     t(x) = \prod_{q=1}^n (x - r_q)
@@ -41,14 +41,12 @@ class QAP:
         # t(x) = \prod_{q=1}^n (x - r_q)
 
         self.field = A[0][0].type
-        # self.Z = lambda x: reduce(mul,
-        #                      [(x - randfield(field))
-        #                       for i in range(1, len(A)+1)])
         (self.A, self.B, self.C) = (vec2polyring(i) for i in [A, B, C])
 
+        n = len(A)
         Z = PolyRing([self.field.one()])
-        for i in range(1, self.A[0].degree - 1):
-            Z = Z * PolyRing(-randfield(self.field), self.field.one())
+        for i in range(1, n + 1):
+            Z = Z * PolyRing([-self.field(i), self.field.one()])
         self.Z = Z
 
     def O(self, ws):
@@ -68,7 +66,7 @@ class QAP:
         return O
 
     def H(self, ws):
-        return lambda x: self.O(ws)(x) / self.Z(x)
+        return self.O(ws) // self.Z
 
     @property
     def qap(self):

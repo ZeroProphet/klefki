@@ -23,5 +23,9 @@ def test_groth16():
     R = groth16.RationalGenerator(
         FP, ECG, ECG, ECG, ECG.e, ECG.G1, ECG.G2, 4, U, V, W, T)
     tau, sigma = groth16.setup(R, len(a))
-    pi = groth16.prov(R, H, tau, sigma, a)
-    assert groth16.vfy(R, tau, a, pi)
+    pi = groth16.prov(R, H, None, sigma, a)
+    assert groth16.vfy(R, sigma, a, pi)
+    # Tampered public input must fail verification
+    bad_a = list(a)
+    bad_a[1] = bad_a[1] + FP(1)
+    assert not groth16.vfy(R, sigma, bad_a, pi)

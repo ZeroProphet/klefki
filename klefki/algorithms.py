@@ -1,6 +1,7 @@
 from typing import Tuple, TypeVar, Iterable
 from klefki.numbers import invmod
-from functools import lru_cache
+from functools import lru_cache, reduce
+from operator import add, mul
 
 
 __all__ = [
@@ -13,14 +14,17 @@ T = TypeVar('T')
 
 def bits(n: int) -> Iterable:
     """
-    Generates the binary digits of n, starting
+    Generates the binary digits of non-negative n, starting
     from the least significant bit.
     bits(151) -> 1, 1, 1, 0, 1, 0, 0, 1
     """
-    def _trans(n):
-        while n:
-            yield n & 1
-            n >>= 1
+    if n < 0:
+        raise ValueError("bits() requires a non-negative integer")
+
+    def _trans(val):
+        while val:
+            yield val & 1
+            val >>= 1
 
     return _trans(n)
 
@@ -90,10 +94,8 @@ def CIOS(a, b, P, N=32):
     # D is the word size. For example, on a 64-bit architecture D is 2^64
     # For bytes, D is 2^8 = 256
     D = 2 ** 8
-    # q'[0] is the lowest word of the number −q^{−1} mod R.
-    #q_0 = list(int((-P**-1) % R).to_bytes(64, "little"))[0]
-    FieldR = type("Field", (FiniteField, ), dict(P=R))
-    q_0 = ((-(~FieldR(F.P))).value).to_bytes(N, "little")[0]
+    # q'[0] is the lowest word of the number -q^{-1} mod R.
+    q_0 = ((-invmod(P, R)) % R).to_bytes(N, "little")[0]
     # t is a temporary array of size N+2
     t = [0] * (N + 2)
 
